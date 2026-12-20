@@ -12,6 +12,7 @@ plugins {
 android {
     namespace = "dev.xorkevin.multitool"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "dev.xorkevin.multitool"
@@ -51,6 +52,8 @@ android {
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
             excludes += "OSGI-INF/l10n/plugin.properties"
             excludes += "META-INF/DEPENDENCIES"
+            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/NOTICE.md"
         }
     }
     room {
@@ -76,6 +79,7 @@ dependencies {
     implementation(libs.bcpkix.jdk18on)
     implementation(libs.kotlin.reflect)
     implementation(libs.androidx.runtime)
+    implementation(libs.google.guava)
     implementation(libs.accompanist.permissions)
     implementation(libs.androidx.camera.compose)
     implementation(libs.androidx.camera.lifecycle)
@@ -92,6 +96,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.concurrent.futures.ktx)
     implementation(libs.httpclient) {
         exclude(group = "commons-logging", module = "commons-logging")
     }
