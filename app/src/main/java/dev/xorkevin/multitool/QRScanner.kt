@@ -75,13 +75,15 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.ChecksumException
+import com.google.zxing.DecodeHintType
 import com.google.zxing.FormatException
+import com.google.zxing.MultiFormatReader
 import com.google.zxing.NotFoundException
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asExecutor
@@ -90,6 +92,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun QRScannerTool() = ViewModelScope(QRScannerToolViewModel::class) {
@@ -230,13 +233,13 @@ fun QRScanner(onScan: (value: String?) -> Unit, onDismiss: () -> Unit) {
             return@LaunchedEffect
         }
         showScanResult = true
-        delay(5000)
+        delay(5000.milliseconds)
         showScanResult = false
     }
 
     var autofocusPoint by remember { mutableStateOf(false to Offset.Unspecified) }
     LaunchedEffect(autofocusPoint) {
-        delay(1000)
+        delay(1000.milliseconds)
         if (!autofocusPoint.first) return@LaunchedEffect
         autofocusPoint = false to autofocusPoint.second
     }
@@ -277,11 +280,12 @@ fun QRScanner(onScan: (value: String?) -> Unit, onDismiss: () -> Unit) {
                 scanResult?.let { scanResult ->
                     sensorToUiTransformMatrix?.let { sensorToUiTransformMatrix ->
                         scanResult.points.forEach {
-                            Box(modifier = Modifier
-                                .offset {
-                                    sensorToUiTransformMatrix.map(it).round()
-                                }
-                                .offset((-8).dp, (-8).dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .offset {
+                                        sensorToUiTransformMatrix.map(it).round()
+                                    }
+                                    .offset((-8).dp, (-8).dp)) {
                                 Spacer(
                                     modifier = Modifier
                                         .border(2.dp, Color.Green, CircleShape)
@@ -350,6 +354,15 @@ class QRScannerViewModel : ViewModel() {
     val scanResult = _scanResult.asStateFlow()
     fun clearScanResult() = _scanResult.update { null }
 
+    private val qrReader = MultiFormatReader().apply {
+        setHints(
+            mapOf(
+                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+                DecodeHintType.ALSO_INVERTED to true,
+                DecodeHintType.TRY_HARDER to true
+            )
+        )
+    }
     var imageBuffer = ByteArray(0)
     private val executor = Dispatchers.Default.asExecutor()
     private val analysisUseCase = ImageAnalysis.Builder().run {
@@ -391,9 +404,8 @@ class QRScannerViewModel : ViewModel() {
                         )
                     )
                 )
-                val reader = QRCodeReader()
                 val result = try {
-                    reader.decode(bitmap)
+                    qrReader.decodeWithState(bitmap)
                 } catch (_: NotFoundException) {
                     null
                 } catch (_: ChecksumException) {
