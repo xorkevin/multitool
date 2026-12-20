@@ -10,12 +10,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -44,7 +52,6 @@ fun QRDisplayTool() = ViewModelScope(QRDisplayViewModel::class) {
         QRDisplayInput()
         QRDisplayOutput()
     }
-
 }
 
 @Composable
@@ -65,8 +72,15 @@ fun QRDisplayInput() {
 fun QRDisplayOutput() {
     val qrDisplayViewModel: QRDisplayViewModel = scopedViewModel()
     val bitMatrix by qrDisplayViewModel.bitMatrix.collectAsStateWithLifecycle()
-    val backgroundColor = MaterialTheme.colorScheme.surface
-    val foregroundColor = MaterialTheme.colorScheme.onSurface
+
+    var mode by remember { mutableIntStateOf(0) }
+    val options = listOf("System", "Standard", "Inverted")
+
+    val [backgroundColor, foregroundColor] = when (mode) {
+        1 -> Color.White to Color.Black
+        2 -> Color.Black to Color.White
+        else -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurface
+    }
 
     Canvas(
         modifier = Modifier
@@ -90,10 +104,24 @@ fun QRDisplayOutput() {
                     drawRect(
                         color = foregroundColor, topLeft = Offset(x * cellWidth, y * cellHeight),
                         // Adding a tiny overlap to prevent sub-pixel gaps
-                        size = Size(cellWidth + 0.5f, cellHeight + 0.5f)
+                        size = Size(cellWidth + 1f, cellHeight + 1f)
                     )
                 }
             }
+        }
+    }
+    SingleChoiceSegmentedButtonRow(
+        Modifier
+            .padding(8.dp)
+            .fillMaxWidth()
+    ) {
+        options.forEachIndexed { index, label ->
+            SegmentedButton(
+                selected = mode == index,
+                onClick = { mode = index },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                label = { Text(label, maxLines = 1) }
+            )
         }
     }
 }
